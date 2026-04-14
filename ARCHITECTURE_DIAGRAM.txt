@@ -1,0 +1,210 @@
+```
+┌─────────────────────────────────────────────────────────────────┐
+│           DIAGRAMA DE DESPLIEGUE - SISTEMA ERP EN NUBE          │
+└─────────────────────────────────────────────────────────────────┘
+
+                          INTERNET
+                           │ │ │
+        ┌──────────────────┼─┼─┼──────────────────┐
+        │                  │ │ │                  │
+        ▼                  ▼ ▼ ▼                  ▼
+   ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐
+   │  🌐 Usuario  │  │ 📱 Navegador │  │  🖥️ Trabajador   │
+   │   (Cliente)  │  │   (Chrome)   │  │  (Computadora)   │
+   └──────┬───────┘  └──────┬───────┘  └────────┬─────────┘
+          │                 │                    │
+          └─────────────────┼────────────────────┘
+                            │ HTTPS
+                            │
+                    ┌───────▼────────┐
+                    │  🎨 FRONTEND   │
+                    │  Vue.js 3      │
+                    │  Vite Build    │
+                    │                │
+                    │ 📍 Clever Cloud│
+                    │ Static Hosting │
+                    │                │
+              cleverapps.io/xxx-frontend-xxx
+                    │
+                    │ HTTP/REST + JWT
+                    │
+        ┌───────────▼────────────────┐
+        │  🔌 BACKEND - API REST     │
+        │  Node.js + Express         │
+        │  Middleware Auth + Roles   │
+        │  CORS Habilitado           │
+        │                            │
+        │ 📍 Clever Cloud            │
+        │ PaaS (Node.js)             │
+        │                            │
+    cleverapps.io/xxx-backend-xxx
+        │
+        │ MySQL Driver
+        │
+    ┌───▼──────────────────────────┐
+    │  🗄️ BASE DE DATOS MySQL      │
+    │                              │
+    │  Tablas:                     │
+    │  • usuarios                  │
+    │  • productos                 │
+    │  • compras                   │
+    │  • detalle_compras           │
+    │  • ventas                    │
+    │  • detalle_ventas            │
+    │                              │
+    │  📍 Clever Cloud MySQL       │
+    │  Add-on                      │
+    │                              │
+ tb8yn932l61j4knig7zsw-mysql.cleverapps.io
+    └────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────┐
+│                      FLUJO DE UNA SOLICITUD                      │
+└──────────────────────────────────────────────────────────────────┘
+
+1. Usuario abre navegador:
+   https://sistema-erp-frontend.cleverapps.io/login
+
+2. Frontend carga (Vue.js + Axios)
+
+3. Usuario ingresa credenciales
+
+4. Frontend envía POST a:
+   https://sistema-erp-backend.cleverapps.io/api/usuarios/login
+
+5. Backend recibe solicitud
+
+6. Middleware JWT verifica
+
+7. Backend conecta a BD MySQL
+
+8. Valida credenciales
+
+9. Si es exitoso:
+   - Genera JWT
+   - Retorna token al frontend
+
+10. Frontend almacena token en localStorage
+
+11. Todos los requests futuros incluyen:
+    Authorization: Bearer <token>
+
+12. Usuario ve dashboard y puede:
+    - Gestionar productos
+    - Registrar compras
+    - Registrar ventas
+
+
+┌──────────────────────────────────────────────────────────────────┐
+│                         ARQUITECTURA                             │
+└──────────────────────────────────────────────────────────────────┘
+
+Tier 1: Presentación (Frontend)
+├── Vue.js 3
+├── Vite (Build Tool)
+├── Pinia (State Management)
+├── Axios (HTTP Client)
+└── Responsive CSS
+
+Tier 2: Aplicación (Backend)
+├── Node.js Runtime
+├── Express Framework
+├── JWT Authentication
+├── Role-Based Access Control
+├── Transacciones con Rollback
+└── CORS Config
+
+Tier 3: Datos (Database)
+├── MySQL 5.7+
+├── 6 Tablas relacionadas
+├── Índices optimizados
+└── Stored Procedures (opcional)
+
+Tier 4: Infraestructura (Clever Cloud)
+├── PaaS (Platform as a Service)
+├── Auto-scaling
+├── SSL/TLS
+├── Backup automático
+└── Monitoring
+
+
+┌──────────────────────────────────────────────────────────────────┐
+│                    FLUJO DE DESPLIEGUE                           │
+└──────────────────────────────────────────────────────────────────┘
+
+PASO 1: Desarrollar Localmente
+   ✓ Backend: npm start → http://localhost:3000
+   ✓ Frontend: npm run dev → http://localhost:5174
+
+PASO 2: Preparar para Producción
+   ✓ Backend: git add . → git commit → git push origin master
+   ✓ Frontend: actualizar api.js + git push
+
+PASO 3: Clever Cloud Deploy
+   Sistema de CI/CD automático:
+   ├─ Detecta push en rama master
+   ├─ Descarga código
+   ├─ Ejecuta npm install
+   ├─ Ejecuta npm run build (frontend) o npm start (backend)
+   ├─ Redirige tráfico
+   └─ Done! 🎉
+
+PASO 4: Acceso en Producción
+   ✓ Frontend: https://tu-frontend.cleverapps.io
+   ✓ Backend: https://tu-backend.cleverapps.io
+   ✓ DB: Automaticamente disponible
+
+
+┌──────────────────────────────────────────────────────────────────┐
+│                  FLUJO DE UN REGISTRO DE COMPRA                  │
+└──────────────────────────────────────────────────────────────────┘
+
+Usuario (Admin) registra compra:
+
+1. Frontend: POST /api/compras
+   {
+     "proveedor": "Distribuidor XYZ",
+     "detalles": [
+       {"producto_id": 1, "cantidad": 10, "precio_unitario": 100}
+     ]
+   }
+
+2. Backend: recibe, valida token JWT
+
+3. Backend: inicia TRANSACCIÓN MySQL
+
+4. Backend: INSERT en tabla "compras"
+   → compra_id = 123
+
+5. Backend: INSERT en tabla "detalle_compras"
+   → detalle_id = 456
+
+6. Backend: UPDATE tabla "productos"
+   → cantidad = cantidad + 10
+
+7. Backend: COMMIT transacción
+   → Si error → ROLLBACK automático
+
+8. Backend: retorna respuesta al frontend
+
+9. Frontend: actualiza tabla de compras
+
+10. Usuario ve el nuevo registro
+
+
+┌──────────────────────────────────────────────────────────────────┐
+│                    MONITOREO EN PRODUCCIÓN                       │
+└──────────────────────────────────────────────────────────────────┘
+
+Clever Cloud Auto-Monitoring:
+├─ Estado de app (Running/Stopped/Error)
+├─ CPU Usage
+├─ Memory Usage
+├─ Request Logs
+├─ Error Logs
+├─ Database Connection Status
+└─ Alertas automáticas
+
+Acceso: https://console.clever-cloud.com/
+```
